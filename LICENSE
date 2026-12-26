@@ -1,0 +1,16 @@
+NixDistraction SDK — Proprietary Commercial License
+Copyright (c) 2014-2026 Hamilton Performance Electronics, LLC, d/b/a Go Point Technology. All rights reserved.
+
+The NixDistraction SDK (including compiled binaries, headers, documentation, and
+related materials) is proprietary software of Hamilton Performance Electronics, LLC,
+d/b/a Go Point Technology ("Go Point Technology"). No open-source license is granted.
+
+Use, integration, evaluation, or distribution of this SDK is permitted solely under
+a written agreement signed with Go Point Technology and within the scope of a valid
+license key issued by Go Point Technology. All rights not expressly granted in that
+agreement are reserved.
+
+Third-party open-source components included in the SDK remain subject to their
+respective licenses in LICENSES.md.
+
+Licensing inquiries: sales@gopointtech.com

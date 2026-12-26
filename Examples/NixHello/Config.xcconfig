@@ -1,0 +1,7 @@
+// Committed build settings for NixHello.
+// Defaults keep the project buildable without a local secrets file.
+// Copy Secrets.xcconfig.example → Secrets.xcconfig (gitignored) to override.
+
+NIX_LICENSE_KEY = nixlic_v1.REPLACE_WITH_YOUR_LICENSE_KEY
+
+#include? "Secrets.xcconfig"

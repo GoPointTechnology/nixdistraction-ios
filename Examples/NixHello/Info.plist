@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	
+	<!-- Required. Shown when requestBluetoothPermission presents the system prompt. -->
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>NixHello uses Bluetooth to detect the NIX workplace beacon for distraction monitoring.</string>
+	
+	<!-- Required. Background iBeacon / geofence monitoring needs Location Always
+	     (PermissionStatus.authorized). Both keys must be present; iOS shows
+	     When In Use first, then Always. -->
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>NixHello uses location services to monitor your presence at the workplace and detect when you arrive or leave.</string>
+	
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>NixHello uses location to detect when you arrive at or leave the workplace.</string>
+	
+	<!-- Optional. Only if the linked SDK build includes vehicle/motion features.
+	     Standard release binaries do not prompt for Motion & Fitness. This
+	     example does not call requestMotionPermission. -->
+	<key>NSMotionUsageDescription</key>
+	<string>NixHello uses motion data to detect driving activity for distraction monitoring.</string>
+	
+	<!-- Required. Also enable these in Signing & Capabilities → Background Modes:
+	     "Uses Bluetooth LE accessories" (bluetooth-central) and
+	     "Location updates" (location). The SDK sets allowsBackgroundLocationUpdates;
+	     the host must declare the modes. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>bluetooth-central</string>
+		<string>location</string>
+	</array>
+	
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<true/>
+	</dict>
+	
+	<!-- Example-app launch screen. Not an SDK requirement. -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchScreenBackground</string>
+	</dict>
+	
+	<!-- License key from gitignored Secrets.xcconfig (NIX_LICENSE_KEY). Never commit a real token. -->
+	<key>NIXLicenseKey</key>
+	<string>$(NIX_LICENSE_KEY)</string>
+</dict>
+</plist>
