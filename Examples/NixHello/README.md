@@ -17,7 +17,7 @@ The SDK requires a license key to function. To obtain one:
    - Email: sales@gopointtech.com
    
 2. **Provide Your Information**
-   - App bundle identifier: `com.gopointtech.nixhello` (or your custom bundle ID)
+   - App bundle identifier: the bundle ID you will build and run with. The sample's default is `com.gopointtech.nixhello`; if you change it to your own bundle ID (see [Use your own bundle ID](#use-your-own-bundle-id)), give GoPoint that bundle ID.
    - Requested tier: Evaluation (30 days) or Production
    
 3. **Receive Your License Token**
@@ -49,7 +49,7 @@ After setting your license key:
 2. **Check the license UI**:
    - ✅ **Valid**: a green "Licensed" badge in the connection header. This example hides the License Status section while `isLicenseValid` is true. The mapped title/detail (used when the section is shown, or if you display them yourself) are "Valid" / "Detection enabled" (grace: "Grace period — detection enabled")
    - ⚠️ **Not valid**: the License Status section appears with an orange exclamation and the SDK's `invalidReason` in readable words (for example Expired, Missing, Bundle ID mismatch, Bad signature, Unknown key ID, or Malformed)
-3. **Check the Xcode console** for SDK license messages (`checkLicenseStatus` is Info-level, so it appears when `logLevel` is `.info` or higher — already true for this example's Debug `.verbose` setting):
+3. **Check the Xcode console** for SDK license messages (`checkLicenseStatus` is Info-level, so it appears when `logLevel` is `.info` or higher — already true for this example's Debug setting of `.verbose`; in a Release build this example uses `.warning`, so these Info-level messages are not printed):
    - Valid: `✅ License valid (production)` or `✅ License valid (evaluation)`
    - Invalid: `❌ License invalid: [reason]`. When detection is blocked, also `🚫 Detection disabled: [reason]`
 
@@ -67,8 +67,8 @@ The License Status section shows a short title and the SDK's failure reason, so 
 - Ensure you copied the entire token without modifications
 
 **Bundle ID mismatch:**
-- Your license must include `com.gopointtech.nixhello` (or your custom bundle ID)
-- Request a new license with the correct bundle ID
+- The license was issued for a different bundle ID than the one the app is built with (the sample's default is `com.gopointtech.nixhello`)
+- Either change the app's bundle ID to the one your license was issued for (see [Use your own bundle ID](#use-your-own-bundle-id)), or request a new license for the bundle ID you are using
 
 **Expired:**
 - The status line includes the expiry date
@@ -76,28 +76,29 @@ The License Status section shows a short title and the SDK's failure reason, so 
 - Request a renewed license if expired beyond grace period
 
 **Bad signature / Unknown key ID:**
-- The token may have been truncated or altered
-- Test licenses work only in Debug builds; Release builds reject them
+- The token may have been truncated or altered, so copy it again in full
+- Make sure you are using the evaluation or production key GoPoint issued to you
 
-**Key ID and build configuration:**
-- Release builds trust only the production key (`nix_v1_001`)
-- Debug builds include additional test keys for development
-- Test licenses work only in Debug builds; Release builds reject them
+**Evaluation and production keys:**
+- Evaluation and production keys issued by GoPoint both work with this prebuilt SDK, in Debug and Release builds of your app alike
+- A key is checked against the app's bundle ID and its expiry date, not against whether the app is a Debug or Release build
 
 ### Console Logs
 
-**Debug builds only**: Verbose logging is automatically enabled in debug builds to show detailed SDK behavior:
+This example sets the SDK log level in `NixMonitor.swift`:
 
 ```swift
 // In NixMonitor.swift startMonitoring()
 #if DEBUG
-distraction.logLevel = .verbose  // Already set in this example's Debug builds
+distraction.logLevel = .verbose  // Debug builds of this example
 #else
 distraction.logLevel = .warning  // Release builds: warnings and errors only
 #endif
 ```
 
-**Important**: Debug and verbose SDK logs are compiled out of Release (`Package.swift` defines `GPT_INTERNAL_BUILD` only for the Debug configuration). Warning, error, and info logs remain in Release; this example sets `logLevel = .warning` there, so only warnings and errors print. Do not ship `.verbose`.
+`logLevel` controls which SDK messages are printed. The default is `.warning` (warnings and errors). `.info` also prints informational messages, including the license result, and is the level to use while developing. In a Release build of your app, keep `.warning` or use `.error`.
+
+This package ships a prebuilt XCFramework, and the SDK's debug and verbose messages are not included in it. Setting `.debug` or `.verbose` therefore prints no more than `.info`. In a Debug build, this example's `.verbose` setting shows the same SDK messages as `.info`, including the license result. In a Release build, this example uses `.warning`, so Info-level license messages are not printed.
 
 Filter the Xcode console for subsystem `com.gopointtech.GPTNixDistraction`.
 
@@ -117,11 +118,13 @@ Filter the Xcode console for subsystem `com.gopointtech.GPTNixDistraction`.
 
 2. **Set your license key** (see above)
 
-3. **Select a simulator or device** (iPhone 15 or any iOS 16+)
+3. **Use your own bundle ID** when running on a physical iPhone (see [Use your own bundle ID](#use-your-own-bundle-id))
 
-4. **Build and run** (Cmd+R)
+4. **Select a simulator or device** (iPhone 15 or any iOS 16+)
 
-5. **Grant permissions** on the in-app permission screen. This example sets
+5. **Build and run** (Cmd+R)
+
+6. **Grant permissions** on the in-app permission screen. This example sets
    `GPTNixDistraction.permissionRequestMode = .manual` and calls
    `requestBluetoothPermission()` / `requestLocationPermission()`; it does not
    rely on automatic prompts from `shared()`.
@@ -134,6 +137,18 @@ Filter the Xcode console for subsystem `com.gopointtech.GPTNixDistraction`.
 Also enable **Location updates** and **Uses Bluetooth LE accessories** under
 Signing & Capabilities → Background Modes (`UIBackgroundModes`: `location`,
 `bluetooth-central`).
+
+### Use your own bundle ID
+
+The NixHello target ships with `PRODUCT_BUNDLE_IDENTIFIER` set to `com.gopointtech.nixhello`. To run the sample on a physical iPhone, change it to your own bundle ID, the one your license key was issued for:
+
+1. In Xcode, select the **NixHello** project, then the **NixHello** target, and open **Signing & Capabilities**. Set **Bundle Identifier** to your bundle ID (for example `com.yourcompany.yourapp`). You can also change `PRODUCT_BUNDLE_IDENTIFIER` for the NixHello target under **Build Settings**, in both Debug and Release.
+2. Under **Signing & Capabilities**, choose your own **Team**.
+
+This matters for two reasons:
+
+- **Signing on a device.** Xcode signs an iPhone build with a provisioning profile for the target's bundle ID and your team. `com.gopointtech.nixhello` is GoPoint's identifier, so a build for a physical iPhone cannot be signed until you use a bundle ID your team can sign. (The simulator does not need this.)
+- **Matching your license.** A license key works only for the bundle ID it was issued for. If the app's bundle ID differs, the SDK reports a bundle ID mismatch and detection stays off. If you keep `com.gopointtech.nixhello`, you need a key issued for that bundle ID.
 
 ### Testing with NIX Beacon
 
@@ -200,10 +215,10 @@ After running the example:
 2. **Adapt the business logic** in `WorkSessionTracker.swift` to your needs
 3. **Build your own UI** or customize `ContentView.swift`
 4. **Test with your NIX beacon** on a physical device
-5. **Integrate into your app** following the Quick Start guide (`quick-start.md` in the docs packet)
+5. **Integrate into your app** following the [Quick Start](../../docs/quick-start.md)
 
 ## Support
 
-- **SDK Documentation**: Quick Start (`quick-start.md`) | Integration Guide (`integration-guide.md`)
-- **Package README**: see the SDK package materials included with your delivery
+- **SDK Documentation**: [Quick Start](../../docs/quick-start.md) | [Integration Guide](../../docs/integration-guide.md) | [App Store Review Template (PDF)](../../docs/NixDistraction-SDK-App-Store-Review-Template.pdf)
+- **Package README**: [README](../../README.md)
 - **Email**: sales@gopointtech.com

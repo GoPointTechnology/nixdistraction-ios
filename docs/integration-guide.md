@@ -272,7 +272,7 @@ if let reason = info.invalidReason {
 
 Contact GoPoint Technology (`sales@gopointtech.com`): provide your app’s bundle identifier and evaluation vs. production tier. Format: `nixlic_v1.<payload>.<signature>`.
 
-Load the key at build time from a gitignored xcconfig → Info.plist (see the included `NixHello` sample app and its `Secrets.xcconfig.example`). Never commit a real token in source.
+Load the key at build time from a gitignored xcconfig → Info.plist (see the included [`NixHello` sample app](../Examples/NixHello/README.md) and its `Secrets.xcconfig.example`). Never commit a real token in source.
 
 Verification is **offline** (embedded Ed25519 public key + bundle ID check). The SDK makes **no** network request to validate a license.
 
@@ -489,15 +489,13 @@ public enum LogLevel {
 }
 ```
 
-- **Release / customer builds**: `.debug` / `.verbose` add nothing useful — those messages are compiled out unless `GPT_INTERNAL_BUILD` is defined (Debug SPM configuration only).
-- **Recommendation**: `.warning` (or `.error`) in production; `.info` or `.verbose` only in Debug while integrating.
+- `logLevel` controls which SDK messages are printed. `.info` adds informational messages, including the license result, and is the level to use while developing.
+- This package ships a prebuilt XCFramework. The SDK's debug and verbose messages are not included in it, so `.debug` and `.verbose` print no more than `.info`.
+- **Recommendation**: `.info` while integrating; `.warning` (the default) or `.error` in a Release build of your app.
 
 ```swift
-#if DEBUG
-distraction.logLevel = .verbose
-#else
-distraction.logLevel = .warning
-#endif
+distraction.logLevel = .info      // While integrating, so the license result is logged
+// distraction.logLevel = .warning  // Default; use .warning or .error in Release
 ```
 
 Subsystem: `com.gopointtech.GPTNixDistraction` (`os_log`).
@@ -559,6 +557,6 @@ The SDK uses `beginBackgroundTask` internally for short scan / hold windows. Hos
 - **[App Store Review Template PDF](./NixDistraction-SDK-App-Store-Review-Template.pdf)** — Guideline 2.5.4, Privacy, distribution
 - **Short App Review notes** — use the paste-ready sections in the [App Store Review Template PDF](./NixDistraction-SDK-App-Store-Review-Template.pdf)
 - **Background wake after swipe-away** — known iOS limitation (short wake window, then suspension); see Background Behavior above
-- **`NixHello` sample app** (included) — working SwiftUI host
-- **Package README / overview** — see the SDK package materials included with your delivery
+- **[`NixHello` sample app](../Examples/NixHello/README.md)** (included) — working SwiftUI host
+- **[Package README](../README.md)** — overview and install
 - **Email**: sales@gopointtech.com

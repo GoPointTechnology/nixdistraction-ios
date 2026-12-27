@@ -2,7 +2,7 @@
 
 The minimum to get GPTNixDistraction running in a SwiftUI app: add the package, set the license key, declare permissions and background modes, create the SDK at launch, request permissions, and log SDK events. Every code block below compiles as written. Copy each file as-is, then replace the license key and the `YourApp` name.
 
-For a full example app (permission screen, Settings fallback, session metrics), see the included `NixHello` sample app. For host vs. SDK responsibilities and background behavior, see the [Integration guide](./integration-guide.md). For App Store Guideline 2.5.4 and App Privacy copy, see the [App Store Review Template PDF](./NixDistraction-SDK-App-Store-Review-Template.pdf).
+For a full example app (permission screen, Settings fallback, session metrics), see the included [`NixHello` sample app](../Examples/NixHello/README.md). For host vs. SDK responsibilities and background behavior, see the [Integration guide](./integration-guide.md). For App Store Guideline 2.5.4 and App Privacy copy, see the [App Store Review Template PDF](./NixDistraction-SDK-App-Store-Review-Template.pdf).
 
 ## Requirements
 
@@ -209,7 +209,7 @@ Then walk to within about 10 m of a powered NIX beacon. `NIX connected: true` an
 
 Email sales@gopointtech.com with your app's bundle ID (for example `com.yourcompany.yourapp`) and whether you need an evaluation or production key. You'll get a token in the format `nixlic_v1.<payload>.<signature>`. A key works only for the bundle ID it was issued for.
 
-**Do not commit the key in source.** Prefer a gitignored xcconfig that expands into Info.plist (see the included `NixHello` sample app: copy `Secrets.xcconfig.example` → `Secrets.xcconfig`, set `NIX_LICENSE_KEY`, and read `NIXLicenseKey` from the bundle at runtime).
+**Do not commit the key in source.** Prefer a gitignored xcconfig that expands into Info.plist (see the included [`NixHello` sample app](../Examples/NixHello/README.md): copy `Secrets.xcconfig.example` → `Secrets.xcconfig`, set `NIX_LICENSE_KEY`, and read `NIXLicenseKey` from the bundle at runtime).
 
 ## Next steps
 
