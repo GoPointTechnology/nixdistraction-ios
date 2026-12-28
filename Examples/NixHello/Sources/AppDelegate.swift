@@ -22,8 +22,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     ) -> Bool {
         
         // A work session left open by a process iOS killed is closed by the
-        // SDK's dated NIX_DISCONNECTED after this relaunch (WorkSessionTracker
-        // handles it, with a last-alive fallback). Nothing to do here.
+        // in-SDK workSessions tracker using the dated NIX_DISCONNECTED after
+        // this relaunch (with a last-alive fallback). Nothing to do here.
         
         #if DEBUG
         // `.location` = region/geofence wake. `.bluetoothCentrals` = Core Bluetooth

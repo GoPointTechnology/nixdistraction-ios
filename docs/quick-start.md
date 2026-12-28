@@ -2,7 +2,7 @@
 
 The minimum to get GPTNixDistraction running in a SwiftUI app: add the package, set the license key, declare permissions and background modes, create the SDK at launch, request permissions, and log SDK events. Every code block below compiles as written. Copy each file as-is, then replace the license key and the `YourApp` name.
 
-For a full example app (permission screen, Settings fallback, session metrics), see the included [`NixHello` sample app](../Examples/NixHello/README.md). For host vs. SDK responsibilities and background behavior, see the [Integration guide](./integration-guide.md). For App Store Guideline 2.5.4 and App Privacy copy, see the [App Store Review Template PDF](./NixDistraction-SDK-App-Store-Review-Template.pdf).
+For a full example app (permission screen, Settings fallback, session metrics), see the included [`NixHello` sample app](../Examples/NixHello/README.md). For host vs. SDK responsibilities and background behavior, see the [Integration guide](./integration-guide.md). For App Store Guideline 2.5.4 and App Privacy copy, see the included App Store Review Template PDF.
 
 ## Requirements
 
@@ -19,7 +19,7 @@ In Xcode, choose **File → Add Package Dependencies…**, enter this URL, and a
 https://github.com/GoPointTechnology/nixdistraction-ios
 ```
 
-For **Dependency Rule**, use **Up to Next Major Version** starting at `0.6.1` (or in `Package.swift`: `.package(url: "https://github.com/GoPointTechnology/nixdistraction-ios", from: "0.6.1")`).
+For **Dependency Rule**, use **Up to Next Major Version** starting at `0.7.0` (or in `Package.swift`: `.package(url: "https://github.com/GoPointTechnology/nixdistraction-ios", from: "0.7.0")`).
 
 ## 2. Info.plist keys
 
@@ -214,7 +214,7 @@ Email sales@gopointtech.com with your app's bundle ID (for example `com.yourcomp
 ## Next steps
 
 - **Event times:** implement the optional `nixExceptionEvent(_:occurredAt:)` to get when each event happened. The SDK then calls it instead of `nixExceptionEvent(_:)`. Both methods are delivered on the main queue. A `.nixDisconnected` reported after the app was suspended or relaunched is dated at the loss, so use the date to end a session. See [Delegate Protocols](./integration-guide.md#delegate-protocols).
-- **Session tracking:** the SDK reports events but doesn't compute work sessions or pickups. `WorkSessionTracker.swift` in the included `NixHello` sample app builds sessions, pickups, and in-app vs. outside-app time from `nixExceptionEvent` and `scenePhase`. To copy it into your app, replace its `logEvent(_:)` calls (a NixHello helper) with your own logging.
+- **Session tracking:** use `GPTNixDistraction.shared().workSessions` (`WorkSessionTracker`) for pickups, in-app time, and distraction time. It is fed automatically from licensed exception/connection events and observes app lifecycle inside the SDK. Implement `WorkSessionDelegate.workSessionDidEnd` (or read `@Published` / `lastSession`) to upload to your backend — the SDK never uploads. Raw `exceptionDelegate` / `connectionDelegate` events remain fully public if you prefer a custom tracker.
 - **Permission UI:** `PermissionExplanationView.swift` in the included `NixHello` sample app shows a step-by-step permission screen with Settings handling.
 - **Optional delegate:** `btuuidDelegate` (`GPTBtuuidDelegate`) is not needed for detection.
 - **Support:** sales@gopointtech.com

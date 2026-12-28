@@ -4,13 +4,14 @@
 //
 //  Example UI bound to NixMonitor's published SDK state (btConnected,
 //  nixException, location, licenseInfo). Not required for integration;
-//  replace with your own UI. WorkSessionCard is example host metrics,
-//  not SDK output.
+//  replace with your own UI. WorkSessionCard displays in-SDK
+//  `workSessions` metrics (upload/identity remain host concerns).
 //
 
 import SwiftUI
 import CoreLocation
 import MapKit
+import GPTNixDistraction
 
 struct ContentView: View {
     @EnvironmentObject var monitor: NixMonitor
@@ -389,7 +390,7 @@ struct WorkSessionCard: View {
         }
     }
     
-    private func lastSessionView(_ session: SessionSummary) -> some View {
+    private func lastSessionView(_ session: WorkSessionSummary) -> some View {
         VStack(spacing: 12) {
             Text("Last Session")
                 .font(.system(size: 13, weight: .medium))

@@ -25,8 +25,6 @@ struct NixHelloApp: App {
     /// when permissions are already granted.
     @State private var splashFinished = false
     
-    @Environment(\.scenePhase) private var scenePhase
-    
     // MARK: - Splash Timing
     
     private let splashDisplayDuration: TimeInterval = 2.5
@@ -93,20 +91,6 @@ struct NixHelloApp: App {
                         splashFinished = true
                     }
                 }
-            }
-        }
-        .onChange(of: scenePhase) { newPhase in
-            // Host session logic, not an SDK API. The SDK does not track
-            // in-app vs distraction time; forward scene changes yourself.
-            switch newPhase {
-            case .active:
-                monitor.sessionTracker.handleAppForeground()
-            case .background:
-                monitor.sessionTracker.handleAppBackground()
-            case .inactive:
-                break
-            @unknown default:
-                break
             }
         }
     }

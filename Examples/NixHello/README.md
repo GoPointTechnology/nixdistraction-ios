@@ -7,7 +7,7 @@ Example SwiftUI host app for GPTNixDistraction. Copy the integration pattern, no
 - `AppDelegate` — start the SDK on a background region relaunch
 - `NixMonitor` — `permissionRequestMode`, `licenseKey`, delegates
 - `PermissionExplanationView` — manual Bluetooth and Location requests
-- `WorkSessionTracker` — example host metrics from SDK exception events
+- `workSessions` — displays in-SDK `WorkSessionTracker` metrics (no host reimplementation)
 
 ## Getting a License Key
 
@@ -190,14 +190,13 @@ it by starting location updates from the wake. See `Sources/AppDelegate.swift`.
   - `GPTBtuuidDelegate` — `nixBtuuidEvent(_:)`
 - Debug-only host logs: coordinates and identifiers are gated with `#if DEBUG`
 
-### Host business logic (`WorkSessionTracker.swift`)
+### In-SDK session metrics (`GPTNixDistraction.workSessions`)
 
-Example layer on top of the SDK, not part of it:
-- Start a session on `.nixConnected`, end it on `.nixDisconnected` (region exit is a no-op in the SDK)
-- Use the event's date for start and end: a disconnect the SDK reports on a later wake, or after iOS relaunched a killed app, is dated at the loss. A session left open by a killed process is closed by that disconnect (fallback: at its last-known-alive time when a new session starts)
-- Count pickups from `.screenUnLocked` / `.screenLocked`
-- Measure in-app vs. distraction time from the host's `scenePhase`
-- Build a `SessionSummary` you can persist or upload
+NixHello no longer ships a host-side session tracker. Use the SDK API:
+- `GPTNixDistraction.shared().workSessions` (`WorkSessionTracker`)
+- Sessions start/end from dated `.nixConnected` / `.nixDisconnected`
+- Pickups and in-app vs. distraction time are computed inside the SDK (lifecycle observed automatically)
+- Read `@Published` state in `WorkSessionCard`, or implement `WorkSessionDelegate.workSessionDidEnd` to upload `WorkSessionSummary` to your backend (the SDK never uploads)
 
 ### UI (ContentView.swift)
 
@@ -212,13 +211,13 @@ Example layer on top of the SDK, not part of it:
 After running the example:
 
 1. **Review the integration code** in `AppDelegate.swift`, `NixMonitor.swift`, and `PermissionExplanationView.swift`
-2. **Adapt the business logic** in `WorkSessionTracker.swift` to your needs
+2. **Wire `workSessions` / `WorkSessionDelegate`** for your backend upload and identity
 3. **Build your own UI** or customize `ContentView.swift`
 4. **Test with your NIX beacon** on a physical device
 5. **Integrate into your app** following the [Quick Start](../../docs/quick-start.md)
 
 ## Support
 
-- **SDK Documentation**: [Quick Start](../../docs/quick-start.md) | [Integration Guide](../../docs/integration-guide.md) | [App Store Review Template (PDF)](../../docs/NixDistraction-SDK-App-Store-Review-Template.pdf)
+- **SDK Documentation**: [Quick Start](../../docs/quick-start.md) | [Integration Guide](../../docs/integration-guide.md)
 - **Package README**: [README](../../README.md)
 - **Email**: sales@gopointtech.com

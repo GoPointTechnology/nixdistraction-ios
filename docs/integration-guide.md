@@ -2,7 +2,7 @@
 
 Complete lifecycle, permissions, background behavior, and host-app responsibilities for the GPTNixDistraction iOS SDK (Swift Package).
 
-For a minimal copy-paste path, see [Quick start](./quick-start.md). For App Store Guideline 2.5.4 declarations, Info.plist copy, and App Privacy answers, see the [App Store Review Template PDF](./NixDistraction-SDK-App-Store-Review-Template.pdf).
+For a minimal copy-paste path, see [Quick start](./quick-start.md). For App Store Guideline 2.5.4 declarations, Info.plist copy, and App Privacy answers, see the included App Store Review Template PDF.
 
 ## Table of Contents
 
@@ -35,7 +35,7 @@ For a minimal copy-paste path, see [Quick start](./quick-start.md). For App Stor
 | Send the user to Settings after denial or to upgrade When In Use → Always | **Owns** (`UIApplication.openSettingsURLString`) | Does not open Settings |
 | Set license key | Sets `licenseKey` on the shared instance | Verifies **offline** (Ed25519); no network |
 | React to connect / disconnect / screen / radio events | Implements delegates | Delivers events; manages BLE scan, iBeacon region, learned geofences, screen-lock observation |
-| Session / pickup / distraction policy | **Owns** (see NixHello `WorkSessionTracker` — not part of the SDK) | Dated exception events only |
+| Session / pickup / distraction policy | Optional: use `workSessions` (`WorkSessionTracker`) or keep a custom tracker on raw dated events | In-SDK tracker + dated exception events (raw delegates unchanged) |
 | App Store / App Privacy disclosures | **Owns** (host + any of your own collection) | Ships `PrivacyInfo.xcprivacy`; collects/transmits **no** data off-device |
 
 **Public module API** (umbrella `GPTNixDistractionSDK.h`): `GPTNixDistraction`, `GPTMotionDetector`, `CBUUID+GPTPublic`.  
@@ -58,7 +58,7 @@ Verified against `Examples/NixHello/Info.plist`, public headers, `Package.swift`
 <string>This app uses location services to monitor your presence at work and detect workplace region entry/exit, including when the app is not on screen.</string>
 ```
 
-Write honest, app-specific strings. App Review reads them. Stronger copy-paste templates are in the [App Store Review Template PDF](./NixDistraction-SDK-App-Store-Review-Template.pdf) (Info.plist usage description templates).
+Write honest, app-specific strings. App Review reads them. Stronger copy-paste templates are in the included App Store Review Template PDF (Info.plist usage description templates).
 
 ### Info.plist — optional
 
@@ -110,7 +110,7 @@ Signing & Capabilities → **+ Capability** → **Background Modes**, or equival
 - [ ] Delegates set immediately after `shared()`
 - [ ] Manual requests run from a user action (and again on launch when already granted, to finish SDK setup without prompting)
 - [ ] UX guides users to **Always** if iOS returns When In Use
-- [ ] App Store notes prepared with the [App Store Review Template PDF](./NixDistraction-SDK-App-Store-Review-Template.pdf)
+- [ ] App Store notes prepared with the included App Store Review Template PDF
 
 ## Swift integration snippet
 
@@ -349,7 +349,7 @@ If you implement the optional dated method, the SDK calls **it instead of** `nix
 
 - Most events are dated near “now.”
 - `.nixDisconnected` can arrive late after suspension, dated at beacon-region exit.
-- After a kill while connected, the SDK may end the prior session with a dated disconnect on relaunch (or continue the session if the NIX is confirmed present within policy windows). See header comments in `GPTNixDistraction.h` and NixHello’s `WorkSessionTracker`.
+- After a kill while connected, the SDK may end the prior session with a dated disconnect on relaunch (or continue the session if the NIX is confirmed present within policy windows). See header comments in `GPTNixDistraction.h` and `WorkSessionTracker` (`workSessions`).
 
 | Case | When |
 |---|---|
@@ -477,7 +477,7 @@ Verified against the public SDK API in this release:
 | Product interaction | Screen lock/unlock and related presence events delivered to **your** delegates |
 | Host uploads | If **your** app sends events, analytics, or logs to a server, **you** must declare that separately in App Privacy |
 
-Manifest details and App Store Connect mapping are in the [App Store Review Template PDF](./NixDistraction-SDK-App-Store-Review-Template.pdf) (App Privacy / PrivacyInfo.xcprivacy section).
+Manifest details and App Store Connect mapping are in the included App Store Review Template PDF (App Privacy / PrivacyInfo.xcprivacy section).
 
 ## Logging Control
 
@@ -554,8 +554,8 @@ The SDK uses `beginBackgroundTask` internally for short scan / hold windows. Hos
 ## Need More Information?
 
 - **[Quick Start](./quick-start.md)** — minimal SwiftUI path
-- **[App Store Review Template PDF](./NixDistraction-SDK-App-Store-Review-Template.pdf)** — Guideline 2.5.4, Privacy, distribution
-- **Short App Review notes** — use the paste-ready sections in the [App Store Review Template PDF](./NixDistraction-SDK-App-Store-Review-Template.pdf)
+- **App Store Review Template PDF** (included in the onboarding packet) — Guideline 2.5.4, Privacy, distribution
+- **Short App Review notes** — use the paste-ready sections in the included App Store Review Template PDF
 - **Background wake after swipe-away** — known iOS limitation (short wake window, then suspension); see Background Behavior above
 - **[`NixHello` sample app](../Examples/NixHello/README.md)** (included) — working SwiftUI host
 - **[Package README](../README.md)** — overview and install

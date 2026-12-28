@@ -54,16 +54,13 @@ final class NixMonitor: NSObject, ObservableObject {
     @Published var licenseStatusDetail: String = ""
     @Published var isLicenseValid: Bool = false
     
-    /// Example host-app session metrics, not part of the SDK. Fed from
-    /// nixExceptionEvent (connect/disconnect, screen lock/unlock) and scenePhase.
-    /// Pass countForegroundUseAsDistraction: true to treat foreground use as
-    /// distraction as well as background use (default false).
-    /// recoverOrphanedSessionAtInit: false, because the SDK ends a session left
-    /// open by a killed process with a dated NIX_DISCONNECTED after the
-    /// relaunch; the tracker closes the orphan at that time (see
-    /// WorkSessionTracker for the fallback when none arrives).
-    @Published var sessionTracker = WorkSessionTracker(countForegroundUseAsDistraction: false,
-                                                       recoverOrphanedSessionAtInit: false)
+    /// In-SDK work-session metrics (`GPTNixDistraction.workSessions`).
+    /// Fed automatically by the SDK from licensed exception/connection events
+    /// and UIApplication lifecycle — do not also forward those events here.
+    var sessionTracker: WorkSessionTracker {
+        // shared() is safe after permissionRequestMode = .manual (AppDelegate).
+        GPTNixDistraction.shared().workSessions
+    }
     
     /// Host UI flag (ContentView vs PermissionExplanationView). Not an SDK API.
     @Published var hasCompletedPermissionFlow = false
@@ -148,11 +145,9 @@ final class NixMonitor: NSObject, ObservableObject {
             
             if let distraction = self.distraction {
                 self.isConnected = distraction.btConnected
-                // Connected at launch with no NIX_CONNECTED: the SDK may have
-                // resumed a killed process's session before the delegate was set.
-                if distraction.btConnected {
-                    self.sessionTracker.handleSDKConnected()
-                }
+                // Touch workSessions so a kill-and-resume orphan is picked up if
+                // btConnected was already true before delegates were set.
+                _ = distraction.workSessions
                 self.currentException = distraction.nixException
             }
             
@@ -305,13 +300,8 @@ extension NixMonitor: GPTConnectionDelegate {
             )
             
             logEvent("🔵 Connection: \(connected ? "CONNECTED" : "DISCONNECTED")")
-            
-            // After a kill + relaunch the SDK can resume the old session and
-            // send only this callback (no .nixConnected): resume a saved
-            // session. Session start/end otherwise come from exception events.
-            if connected {
-                self.sessionTracker.handleSDKConnected()
-            }
+            // Session resume on kill-and-reconnect is handled inside the SDK
+            // (`workSessions`); do not feed a second host-side tracker.
         }
     }
 }
@@ -382,21 +372,8 @@ extension NixMonitor: GPTExceptionDelegate {
         }
         let age = Date().timeIntervalSince(date)
         logEvent(age >= 1 ? "⚠️ Exception: \(exceptionName) (occurred \(Int(age))s ago)" : "⚠️ Exception: \(exceptionName)")
-        
-        // Host business logic: session start/end and pickups. The SDK
-        // does not compute these metrics.
-        switch exception {
-        case .nixConnected:
-            self.sessionTracker.handleNixConnected(at: date)
-        case .nixDisconnected:
-            self.sessionTracker.handleNixDisconnected(at: date)
-        case .screenLocked:
-            self.sessionTracker.handleScreenLocked(at: date)
-        case .screenUnLocked:
-            self.sessionTracker.handleScreenUnlocked()
-        default:
-            break
-        }
+        // Work sessions / pickups / in-app vs distraction are computed in-SDK
+        // (`workSessions`). Raw events remain available for custom host logic.
     }
 }
 
