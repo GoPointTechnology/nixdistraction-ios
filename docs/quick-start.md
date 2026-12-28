@@ -19,7 +19,7 @@ In Xcode, choose **File → Add Package Dependencies…**, enter this URL, and a
 https://github.com/GoPointTechnology/nixdistraction-ios
 ```
 
-For **Dependency Rule**, use **Up to Next Major Version** starting at `0.7.2` (or in `Package.swift`: `.package(url: "https://github.com/GoPointTechnology/nixdistraction-ios", from: "0.7.2")`).
+For **Dependency Rule**, choose **Exact Version** `0.7.2` for reproducible evaluation builds (**Up to Next Major Version** starting at `0.7.2` is optional after evaluation) (or in `Package.swift`: `.package(url: "https://github.com/GoPointTechnology/nixdistraction-ios", from: "0.7.2")`).
 
 ## 2. Info.plist keys
 
