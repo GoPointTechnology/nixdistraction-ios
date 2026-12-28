@@ -21,9 +21,9 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
         
-        // A work session left open by a process iOS killed is closed by the
-        // in-SDK workSessions tracker using the dated NIX_DISCONNECTED after
-        // this relaunch (with a last-alive fallback). Nothing to do here.
+        // Orphan recovery: after startMonitoring() below, touch workSessions
+        // so a kill-and-resume session is synced (dated NIX_DISCONNECTED or
+        // last-alive fallback). See docs/quick-start.md § workSessions.
         
         #if DEBUG
         // `.location` = region/geofence wake. `.bluetoothCentrals` = Core Bluetooth
@@ -88,6 +88,10 @@ class AppDelegate: NSObject, UIApplicationDelegate {
                 #endif
                 return true
             }
+            
+            // Touch workSessions early so kill-and-resume orphans are recovered
+            // when the NIX is already connected (matches public iOS docs).
+            _ = distraction.workSessions
             
             // Already authorized: these calls do not prompt. They complete the
             // SDK's Bluetooth and location-manager setup so region monitoring

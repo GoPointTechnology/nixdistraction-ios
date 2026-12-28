@@ -3,7 +3,8 @@
 //  NixHelloTests
 //
 //  Public-API smoke tests for GPTNixDistraction (status(for:),
-//  permissionRequestMode, request* method selectors, licenseInfo, canDetect()).
+//  permissionRequestMode, request* method selectors, licenseInfo, canDetect(),
+//  workSessions configuration / summary types).
 //  These run against the SDK, not a device/UI test of NixHello. They must not
 //  call requestBluetoothPermission / requestLocationPermission — that would
 //  present system prompts.
@@ -97,7 +98,46 @@ final class NixHelloSDKTests: XCTestCase {
         let sdk = GPTNixDistraction.shared()
         let _ = sdk.canDetect()
     }
+    
+    // MARK: - workSessions public API smoke
+    
+    @MainActor
+    func testWorkSessionsConfigurationAndSummaryTypes() {
+        GPTNixDistraction.permissionRequestMode = .manual
+        let sdk = GPTNixDistraction.shared()
+        let sessions = sdk.workSessions
+        
+        let config = WorkSessionConfiguration(
+            countForegroundUseAsDistraction: false,
+            persistInProgressSession: true
+        )
+        XCTAssertFalse(config.countForegroundUseAsDistraction)
+        XCTAssertTrue(config.persistInProgressSession)
+        sessions.applyConfiguration(config)
+        
+        // Read-only live metrics are accessible without feeding events.
+        let _ = sessions.isOnSite
+        let _ = sessions.currentPickups
+        let _ = sessions.liveInAppTime
+        let _ = sessions.liveDistractionTime
+        let _ = sessions.liveUnknownTime
+        let _ = sessions.lastSession
+        
+        let summary = WorkSessionSummary(
+            id: UUID(),
+            startTime: Date(),
+            endTime: Date(),
+            duration: 0,
+            pickups: 0,
+            inAppTime: 0,
+            distractionTime: 0,
+            longestDistractionStretch: 0,
+            countsForegroundAsDistraction: false,
+            unknownTime: 0,
+            endReason: .beaconDisconnected
+        )
+        XCTAssertEqual(summary.schemaVersion, WorkSessionSummary.currentSchemaVersion)
+        XCTAssertEqual(WorkSessionEndReason.recoveredAfterTermination.rawValue, "recovered_after_termination")
+        XCTAssertEqual(WorkSessionEndReason.manual.rawValue, "manual")
+    }
 }
-
-// WorkSessionTracker state-machine tests live in
-// Tests/GPTNixDistractionTests/WorkSessionTrackerTests.swift (package target).

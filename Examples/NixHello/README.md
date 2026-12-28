@@ -194,9 +194,11 @@ it by starting location updates from the wake. See `Sources/AppDelegate.swift`.
 
 NixHello no longer ships a host-side session tracker. Use the SDK API:
 - `GPTNixDistraction.shared().workSessions` (`WorkSessionTracker`)
+- Touch `workSessions` early at launch (`AppDelegate` after `startMonitoring()`) for orphan recovery
+- `NixMonitor` attaches `SessionUploadHook` (`WorkSessionDelegate.workSessionDidEnd`) as a logging/upload example
 - Sessions start/end from dated `.nixConnected` / `.nixDisconnected`
 - Pickups and in-app vs. distraction time are computed inside the SDK (lifecycle observed automatically)
-- Read `@Published` state in `WorkSessionCard`, or implement `WorkSessionDelegate.workSessionDidEnd` to upload `WorkSessionSummary` to your backend (the SDK never uploads)
+- Read `@Published` state in `WorkSessionCard`, or extend `SessionUploadHook` to upload `WorkSessionSummary` to your backend (the SDK never uploads)
 
 ### UI (ContentView.swift)
 

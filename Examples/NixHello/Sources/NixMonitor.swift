@@ -62,6 +62,10 @@ final class NixMonitor: NSObject, ObservableObject {
         GPTNixDistraction.shared().workSessions
     }
     
+    /// Strong reference for `WorkSessionDelegate` (the tracker holds `delegate` weakly).
+    /// Demonstrates `workSessionDidEnd` as a host upload/logging hook.
+    private let sessionUploadHook = SessionUploadHook()
+    
     /// Host UI flag (ContentView vs PermissionExplanationView). Not an SDK API.
     @Published var hasCompletedPermissionFlow = false
     
@@ -129,6 +133,14 @@ final class NixMonitor: NSObject, ObservableObject {
         distraction.exceptionDelegate = self
         distraction.btuuidDelegate = self
         
+        // Attach WorkSessionDelegate for completed-session upload/logging.
+        // Keep sessionUploadHook strongly referenced (delegate is weak).
+        let sessions = distraction.workSessions
+        sessions.applyConfiguration(
+            WorkSessionConfiguration(countForegroundUseAsDistraction: false)
+        )
+        sessions.delegate = sessionUploadHook
+        
         updateLicenseStatus()
         
         #if DEBUG
@@ -189,6 +201,25 @@ final class NixMonitor: NSObject, ObservableObject {
     }
 }
 
+
+// MARK: - WorkSessionDelegate (host upload hook)
+
+/// Example `WorkSessionDelegate`: log / upload `WorkSessionSummary` when a
+/// session ends. Replace the body with your backend persistence. The SDK never
+/// uploads — identity (employee, shift) stays in the host app.
+@MainActor
+final class SessionUploadHook: WorkSessionDelegate {
+    func workSessionDidEnd(_ summary: WorkSessionSummary) {
+        // Host hook: persist or upload WorkSessionSummary to your backend.
+        logEvent(
+            "📤 workSessionDidEnd id=\(summary.id) duration=\(Int(summary.duration))s " +
+            "pickups=\(summary.pickups) distraction=\(Int(summary.distractionTime))s " +
+            "reason=\(summary.endReason.rawValue) schema=\(summary.schemaVersion)"
+        )
+        // Example (your app):
+        // Task { await MyBackend.upload(summary) }
+    }
+}
 
 // MARK: - License Failure Display
 

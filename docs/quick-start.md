@@ -19,7 +19,7 @@ In Xcode, choose **File → Add Package Dependencies…**, enter this URL, and a
 https://github.com/GoPointTechnology/nixdistraction-ios
 ```
 
-For **Dependency Rule**, use **Up to Next Major Version** starting at `0.7.0` (or in `Package.swift`: `.package(url: "https://github.com/GoPointTechnology/nixdistraction-ios", from: "0.7.0")`).
+For **Dependency Rule**, use **Up to Next Major Version** starting at `0.7.1` (or in `Package.swift`: `.package(url: "https://github.com/GoPointTechnology/nixdistraction-ios", from: "0.7.1")`).
 
 ## 2. Info.plist keys
 
@@ -93,9 +93,12 @@ class AppDelegate: NSObject, UIApplicationDelegate, GPTConnectionDelegate, GPTEx
         nix.connectionDelegate = self
         nix.exceptionDelegate = self
 
+        // Recommended: touch workSessions so kill-and-resume orphans are recovered.
+        _ = nix.workSessions
+
         // This runs on every launch, including background launches with no UI.
         // Restart the SDK only if permissions are already granted, which
-        // doesn't prompt. First-time prompts come from a button (step 5).
+        // doesn't prompt. First-time prompts come from a button (step 6).
         let location = GPTNixDistraction.status(for: .location)
         if GPTNixDistraction.status(for: .bluetooth) == .authorized,
            location == .authorized || location == .whenInUse {
@@ -134,7 +137,50 @@ class AppDelegate: NSObject, UIApplicationDelegate, GPTConnectionDelegate, GPTEx
 
 There is no `start()` call. Detection starts once the license is valid, Bluetooth is authorized, location is set to **Always**, and `requestBluetoothPermission` and `requestLocationPermission` have run in this launch. `nix.canDetect()` returns `true` once the license and permissions are in place.
 
-## 5. Request permissions
+Raw `connectionDelegate` / `exceptionDelegate` callbacks remain useful for logging and advanced hosts. For pickups, in-app time, distraction time, and completed session summaries, prefer the built-in `workSessions` API—do not also feed the same events into a second tracker (double-counting).
+
+## 5. Session tracking (`workSessions`)
+
+Use `GPTNixDistraction.shared().workSessions` (`WorkSessionTracker`) for pickups, in-app time, distraction time, and completed `WorkSessionSummary` records. The tracker is a process-wide singleton owned by the SDK. It is fed automatically from licensed exception/connection events; app lifecycle is observed inside the SDK via `UIApplication` notifications—no `scenePhase` wiring is needed.
+
+Defaults: `countForegroundUseAsDistraction = false`, `persistInProgressSession = true`. Set configuration before monitoring begins; changing values mid-session is undefined. The SDK never uploads—identity (employee, shift) and persistence stay in the host app.
+
+```swift
+// File: SessionUploader.swift
+import GPTNixDistraction
+
+@MainActor
+final class SessionUploader: WorkSessionDelegate {
+    func workSessionDidEnd(_ summary: WorkSessionSummary) {
+        // Persist or upload: summary.id, startTime, endTime, duration,
+        // pickups, inAppTime, distractionTime, longestDistractionStretch,
+        // unknownTime, endReason. The SDK never uploads.
+    }
+}
+
+let uploader = SessionUploader()
+
+@MainActor
+func attachWorkSessions() {
+    let sessions = GPTNixDistraction.shared().workSessions
+    sessions.applyConfiguration(
+        WorkSessionConfiguration(countForegroundUseAsDistraction: false) // default
+    )
+    sessions.delegate = uploader   // keep a strong reference (delegate is weak)
+}
+
+// SwiftUI: observe the tracker directly
+// @ObservedObject var sessions = GPTNixDistraction.shared().workSessions
+// Text("Pickups: \(sessions.currentPickups)")
+// Text("Distraction: \(Int(sessions.liveDistractionTime)) s")
+```
+
+- `countForegroundUseAsDistraction = false` (default): unlocked time in your app is in-app time; unlocked time in the background is distraction. Set `true` to count both as distraction (`inAppTime` is still recorded).
+- `persistInProgressSession = true` (default): checkpoints the open session so process death does not lose it.
+- Reading `workSessions` after a kill + relaunch syncs once (orphan resumed or new session started). Reading again later does not restart a session after a manual `endSession()`.
+- `workSessions` is a Swift-only `@MainActor` extension. Objective-C hosts keep using the raw delegates.
+
+## 6. Request permissions
 
 Ask for Bluetooth first, then location. Call this from a button the first time. Calling it again when permissions are already granted doesn't prompt; it only completes the SDK's setup, which is why step 4 calls it on later launches.
 
@@ -185,7 +231,7 @@ struct ContentView: View {
 
 Tap **Enable NIX monitoring**, allow Bluetooth, then allow location. If iOS only grants **While Using the App**, open **Settings → your app → Location** and choose **Always**. You don't need to call anything when the user comes back from Settings: the SDK picks up the change.
 
-## 6. Check it works
+## 7. Check it works
 
 Run on an iPhone, then open Console.app on your Mac, select the phone, and filter on `subsystem:com.yourcompany.yourapp` or `subsystem:com.gopointtech.GPTNixDistraction`.
 
@@ -214,7 +260,7 @@ Email sales@gopointtech.com with your app's bundle ID (for example `com.yourcomp
 ## Next steps
 
 - **Event times:** implement the optional `nixExceptionEvent(_:occurredAt:)` to get when each event happened. The SDK then calls it instead of `nixExceptionEvent(_:)`. Both methods are delivered on the main queue. A `.nixDisconnected` reported after the app was suspended or relaunched is dated at the loss, so use the date to end a session. See [Delegate Protocols](./integration-guide.md#delegate-protocols).
-- **Session tracking:** use `GPTNixDistraction.shared().workSessions` (`WorkSessionTracker`) for pickups, in-app time, and distraction time. It is fed automatically from licensed exception/connection events and observes app lifecycle inside the SDK. Implement `WorkSessionDelegate.workSessionDidEnd` (or read `@Published` / `lastSession`) to upload to your backend — the SDK never uploads. Raw `exceptionDelegate` / `connectionDelegate` events remain fully public if you prefer a custom tracker.
+- **Session tracking:** see [Session tracking (`workSessions`)](#5-session-tracking-worksessions) above and the [Integration guide](./integration-guide.md#worksessions-in-sdk-session-tracking).
 - **Permission UI:** `PermissionExplanationView.swift` in the included `NixHello` sample app shows a step-by-step permission screen with Settings handling.
 - **Optional delegate:** `btuuidDelegate` (`GPTBtuuidDelegate`) is not needed for detection.
 - **Support:** sales@gopointtech.com

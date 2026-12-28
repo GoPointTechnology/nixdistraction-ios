@@ -13,6 +13,7 @@ For a minimal copy-paste path, see [Quick start](./quick-start.md). For App Stor
 - [License management](#license-management)
 - [Beacon detection flow](#beacon-detection-flow)
 - [Delegate protocols](#delegate-protocols)
+- [`workSessions` (in-SDK session tracking)](#worksessions-in-sdk-session-tracking)
 - [Always vs. When In Use location](#always-vs-when-in-use-location)
 - [Background behavior](#background-behavior)
 - [App relaunch](#app-relaunch)
@@ -136,6 +137,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
         nix.connectionDelegate = self
         nix.exceptionDelegate = self
+
+        // Recommended: touch workSessions so kill-and-resume orphans are recovered.
+        _ = nix.workSessions
 
         // On later launches (including background region wakes), finish setup
         // without prompting when Bluetooth + location were already granted.
@@ -407,6 +411,89 @@ extension WorkMonitor: GPTExceptionDelegate {
 
 Use `MainActor.assumeIsolated` only for exception callbacks (promised on main). Connection callbacks should use `DispatchQueue.main.async`.
 
+## `workSessions` (in-SDK session tracking)
+
+Use `GPTNixDistraction.shared().workSessions` (`WorkSessionTracker`) for pickups, in-app time, distraction time, and completed `WorkSessionSummary` records. The tracker is a process-wide singleton owned by the SDK. It is fed automatically from licensed exception/connection events; app lifecycle is observed inside the SDK via `UIApplication` notifications—no `scenePhase` wiring is needed.
+
+Defaults: `countForegroundUseAsDistraction = false`, `persistInProgressSession = true`. Set configuration before monitoring begins; changing values mid-session is undefined. The SDK never uploads—identity (employee, shift) and persistence stay in the host app.
+
+### Attach at launch (orphan recovery)
+
+Touch `workSessions` early after `shared()` / `licenseKey` / delegates so a kill-and-resume orphan is recovered when the NIX is already connected:
+
+```swift
+let nix = GPTNixDistraction.shared()
+nix.licenseKey = Bundle.main.object(forInfoDictionaryKey: "NIXLicenseKey") as? String
+nix.connectionDelegate = self
+nix.exceptionDelegate = self
+
+// Recommended: sync once so an orphan is resumed or a session starts.
+_ = nix.workSessions
+```
+
+Reading `workSessions` after a kill + relaunch syncs once. Reading again later does not restart a session after a manual `endSession()`.
+
+### Configuration, delegate, and summary
+
+```swift
+import GPTNixDistraction
+
+@MainActor
+final class SessionUploader: WorkSessionDelegate {
+    func workSessionDidStart(_ tracker: WorkSessionTracker) {
+        // Optional: UI / analytics when on-site tracking begins.
+    }
+
+    func workSessionDidUpdate(_ tracker: WorkSessionTracker) {
+        // Optional: live pickups / times changed.
+    }
+
+    func workSessionDidEnd(_ summary: WorkSessionSummary) {
+        // Persist or upload: summary.id, startTime, endTime, duration,
+        // pickups, inAppTime, distractionTime, longestDistractionStretch,
+        // unknownTime, endReason (.beaconDisconnected, .recoveredAfterTermination, .manual).
+        // Schema: WorkSessionSummary.currentSchemaVersion
+    }
+}
+
+let uploader = SessionUploader()
+
+@MainActor
+func attachWorkSessions() {
+    let sessions = GPTNixDistraction.shared().workSessions
+    sessions.applyConfiguration(
+        WorkSessionConfiguration(
+            countForegroundUseAsDistraction: false, // default
+            persistInProgressSession: true          // default
+        )
+    )
+    sessions.delegate = uploader   // keep a strong reference (delegate is weak)
+}
+```
+
+SwiftUI can observe the tracker directly:
+
+```swift
+@ObservedObject var sessions = GPTNixDistraction.shared().workSessions
+// Text("Pickups: \(sessions.currentPickups)")
+// Text("Distraction: \(Int(sessions.liveDistractionTime)) s")
+```
+
+### Public surface (hosts)
+
+| API | Role |
+|---|---|
+| `workSessions` | `@MainActor` accessor on `GPTNixDistraction` |
+| `applyConfiguration(_:)` / `delegate` | Policy + lifecycle callbacks |
+| `@Published` live metrics | `isOnSite`, `currentSessionStart`, `currentPickups`, `inAppTime`, `distractionTime`, `unknownTime`, `longestDistractionStretch`, `lastSession` (read-only from outside the SDK) |
+| Live helpers | `liveInAppTime`, `liveDistractionTime`, `liveUnknownTime` |
+| `endSession(at:)` | Manual close (`endReason` `.manual`) |
+| Types | `WorkSessionConfiguration`, `WorkSessionSummary` (+ `currentSchemaVersion`), `WorkSessionEndReason`, `WorkSessionDelegate` |
+
+Event-feeding, persistence recovery, and test hooks are package-internal (not part of the public host API). Prefer `workSessions` over forwarding raw delegates into a second tracker.
+
+`workSessions` is Swift-only. Objective-C hosts keep using the raw delegates or the Swift overlay.
+
 ## Always vs. When In Use location
 
 | Status (`status(for: .location)`) | Meaning | Monitoring |
@@ -454,7 +541,8 @@ If the app is terminated and a region entry occurs:
 1. iOS relaunches the app in the background
 2. You have a short window to re-initialize
 3. Call `GPTNixDistraction.shared()` early, set `licenseKey` and delegates again
-4. In manual mode, if permissions are already granted, call the request APIs to finish manager setup **without** prompting
+4. Touch `workSessions` so orphaned sessions recover
+5. In manual mode, if permissions are already granted, call the request APIs to finish manager setup **without** prompting
 
 ### State restoration
 
