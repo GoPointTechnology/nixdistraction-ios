@@ -19,7 +19,7 @@ In Xcode, choose **File → Add Package Dependencies…**, enter this URL, and a
 https://github.com/GoPointTechnology/nixdistraction-ios
 ```
 
-For **Dependency Rule**, use **Up to Next Major Version** starting at `0.7.1` (or in `Package.swift`: `.package(url: "https://github.com/GoPointTechnology/nixdistraction-ios", from: "0.7.1")`).
+For **Dependency Rule**, use **Up to Next Major Version** starting at `0.6.1` (or in `Package.swift`: `.package(url: "https://github.com/GoPointTechnology/nixdistraction-ios", from: "0.6.1")`).
 
 ## 2. Info.plist keys
 
@@ -255,12 +255,23 @@ Then walk to within about 10 m of a powered NIX beacon. `NIX connected: true` an
 
 Email sales@gopointtech.com with your app's bundle ID (for example `com.yourcompany.yourapp`) and whether you need an evaluation or production key. You'll get a token in the format `nixlic_v1.<payload>.<signature>`. A key works only for the bundle ID it was issued for.
 
-**Do not commit the key in source.** Prefer a gitignored xcconfig that expands into Info.plist (see the included [`NixHello` sample app](../Examples/NixHello/README.md): copy `Secrets.xcconfig.example` → `Secrets.xcconfig`, set `NIX_LICENSE_KEY`, and read `NIXLicenseKey` from the bundle at runtime).
+**Do not commit the key in source.** Prefer a gitignored `Secrets.xcconfig` that expands into `Info.plist`:
+
+1. Create a gitignored `Secrets.xcconfig` containing:
+   ```
+   NIX_LICENSE_KEY = nixlic_v1.<payload>.<signature>
+   ```
+2. Attach it in Xcode: open **Project → Info → Configurations** (or your target's **Build Settings → Based on Configuration File**) and set Debug/Release to `Secrets.xcconfig`.
+3. Add `NIXLicenseKey` to `Info.plist` so Xcode expands `$(NIX_LICENSE_KEY)` at build time:
+   ```xml
+   <key>NIXLicenseKey</key>
+   <string>$(NIX_LICENSE_KEY)</string>
+   ```
+4. Read `Bundle.main.object(forInfoDictionaryKey: "NIXLicenseKey") as? String` at launch (reference wiring also ships in [`NixHello`](../Examples/NixHello/README.md) with `Secrets.xcconfig.example`).
 
 ## Next steps
 
 - **Event times:** implement the optional `nixExceptionEvent(_:occurredAt:)` to get when each event happened. The SDK then calls it instead of `nixExceptionEvent(_:)`. Both methods are delivered on the main queue. A `.nixDisconnected` reported after the app was suspended or relaunched is dated at the loss, so use the date to end a session. See [Delegate Protocols](./integration-guide.md#delegate-protocols).
 - **Session tracking:** see [Session tracking (`workSessions`)](#5-session-tracking-worksessions) above and the [Integration guide](./integration-guide.md#worksessions-in-sdk-session-tracking).
 - **Permission UI:** `PermissionExplanationView.swift` in the included `NixHello` sample app shows a step-by-step permission screen with Settings handling.
-- **Optional delegate:** `btuuidDelegate` (`GPTBtuuidDelegate`) is not needed for detection.
 - **Support:** sales@gopointtech.com

@@ -1,0 +1,92 @@
+GPTNixDistraction / host apps – App Store Reviewer Notes (Guideline 2.5.4)
+
+Prefer the full Markdown template: docs/app-store-review-template.md
+
+Customize product names, privacy URL, and hardware/video contacts.
+Keep claims workplace-only. Do not claim demo-mode simulation, ad tracking,
+or GPS upload unless the HOST app separately does that.
+
+────────────────────────────────────────────────────────────────────────
+App overview
+────────────────────────────────────────────────────────────────────────
+
+This is an enterprise workplace productivity application. It helps organizations
+reduce employee phone distraction at the workplace by detecting a physical NIX
+BLE beacon (GoPoint Technology) installed at the work location.
+
+Background Modes used:
+- location (Location updates)
+- bluetooth-central (Uses Bluetooth LE accessories)
+
+Location Always is required for iBeacon / region monitoring wakes.
+Standard SDK builds do not require Motion & Fitness (NSMotionUsageDescription).
+
+There is no consumer demo/simulated beacon mode and no SDK network upload of
+location or analytics. License keys (nixlic_v1) are verified offline (Ed25519).
+
+Privacy Policy: <HOST_PRIVACY_URL>
+
+────────────────────────────────────────────────────────────────────────
+Guideline 2.5.4 – bluetooth-central
+────────────────────────────────────────────────────────────────────────
+
+Our app has legitimate Bluetooth Low Energy functionality that requires the
+bluetooth-central background mode.
+
+How to locate the feature:
+1. Launch the app on a physical iPhone with Bluetooth on.
+2. Complete the permission flow (Bluetooth + Location Always).
+3. Place a NIX workplace beacon nearby. The main UI shows NIX Connected when
+   the beacon is detected.
+4. Background the app. BLE central monitoring is intended to continue so the
+   app can detect presence at the workplace beacon without keeping the UI open.
+
+Technical implementation:
+- Core Bluetooth central role scans/connects for NIX workplace beacons
+  (advertised name GOPOINT NIX; iBeacon UUID F85558BE-F026-44FB-B2EE-D23EFE6E200F).
+- Background central mode is required so presence can be maintained when the
+  app is not in the foreground.
+- There is no demo mode that simulates beacon detection without hardware.
+
+User experience:
+- Connection status is visible on the main screen (host-dependent UI).
+- Monitoring is for workplace distraction reduction at locations equipped with
+  a NIX beacon — not for consumer navigation and not for advertising tracking.
+
+────────────────────────────────────────────────────────────────────────
+Guideline 2.5.4 – location background mode
+────────────────────────────────────────────────────────────────────────
+
+Our app has legitimate location functionality that requires the location
+background mode together with Always authorization.
+
+How to locate the feature:
+1. Launch the app and grant Location Always (and Bluetooth).
+2. With a NIX beacon present, monitoring runs including when the app is
+   backgrounded or relaunched by the system for region events.
+3. iBeacon region monitoring and on-device learned geofences help the process
+   resume near the workplace beacon so presence can be confirmed.
+
+Accurate purpose statement:
+- Location permission and background location are used so iOS can deliver
+  beacon / region-related wakes and so the SDK can detect workplace NIX
+  presence for distraction monitoring at work.
+- Coordinates are used on-device for region monitoring. The GPTNixDistraction
+  SDK does not transmit location (or other user data) off the device.
+- This product is workplace phone-distraction safety around NIX hardware —
+  not user tracking for ads or analytics.
+
+What we do not claim:
+- No demo-mode beacon simulation for reviewers without hardware.
+- No GPS track upload by the SDK (declare separately if the HOST uploads data).
+- No general public tracking outside the workplace NIX context.
+- Continuous run after a user swipe-away is limited by iOS; see
+  docs/known-limitations/background-wake-after-swipe.md.
+
+────────────────────────────────────────────────────────────────────────
+Hardware / video
+────────────────────────────────────────────────────────────────────────
+
+Physical NIX required. Reviewer video (unlisted): <VIDEO_URL>
+Hardware contact: <CONTACT>
+Test account (if any): <REVIEWER_USERNAME> / <REVIEWER_PASSWORD>

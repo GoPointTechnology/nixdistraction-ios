@@ -11,7 +11,7 @@
 //
 
 import XCTest
-@testable import GPTNixDistraction
+import GPTNixDistraction
 @testable import NixHello
 
 final class NixHelloSDKTests: XCTestCase {

@@ -227,7 +227,6 @@ Set delegates immediately after getting the shared instance:
 ```swift
 distraction.connectionDelegate = self
 distraction.exceptionDelegate = self
-distraction.btuuidDelegate = self  // optional; see GPTBtuuidDelegate note below
 ```
 
 ### Teardown
@@ -276,7 +275,19 @@ if let reason = info.invalidReason {
 
 Contact GoPoint Technology (`sales@gopointtech.com`): provide your app’s bundle identifier and evaluation vs. production tier. Format: `nixlic_v1.<payload>.<signature>`.
 
-Load the key at build time from a gitignored xcconfig → Info.plist (see the included [`NixHello` sample app](../Examples/NixHello/README.md) and its `Secrets.xcconfig.example`). Never commit a real token in source.
+**Do not commit the key in source.** Prefer a gitignored `Secrets.xcconfig` that expands into `Info.plist`:
+
+1. Create a gitignored `Secrets.xcconfig` containing:
+   ```
+   NIX_LICENSE_KEY = nixlic_v1.<payload>.<signature>
+   ```
+2. Attach it in Xcode: open **Project → Info → Configurations** (or your target's **Build Settings → Based on Configuration File**) and set Debug/Release to `Secrets.xcconfig`.
+3. Add `NIXLicenseKey` to `Info.plist` so Xcode expands `$(NIX_LICENSE_KEY)` at build time:
+   ```xml
+   <key>NIXLicenseKey</key>
+   <string>$(NIX_LICENSE_KEY)</string>
+   ```
+4. Read `Bundle.main.object(forInfoDictionaryKey: "NIXLicenseKey") as? String` at launch (reference wiring also ships in [`NixHello`](../Examples/NixHello/README.md) with `Secrets.xcconfig.example`).
 
 Verification is **offline** (embedded Ed25519 public key + bundle ID check). The SDK makes **no** network request to validate a license.
 
@@ -370,16 +381,6 @@ Raw value `0x09` is reserved (legacy) and never delivered.
 ```swift
 let current = distraction.nixException
 ```
-
-### GPTBtuuidDelegate
-
-```swift
-protocol GPTBtuuidDelegate {
-    func nixBtuuidEvent(_ newbtuuid: String)
-}
-```
-
-The public header still marks UUID callback behavior as exploratory (`TODO` in `GPTNixDistraction.h`). Do not depend on it for production session logic yet.
 
 ### Swift 6 and `@MainActor` hosts
 

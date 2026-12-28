@@ -3,8 +3,7 @@
 //  NixHello
 //
 //  Host integration point: license key, GPTNixDistraction.shared(), and the
-//  three delegate protocols (GPTConnectionDelegate, GPTExceptionDelegate,
-//  GPTBtuuidDelegate). Set
+//  two delegate protocols (GPTConnectionDelegate, GPTExceptionDelegate). Set
 //  GPTNixDistraction.permissionRequestMode = .manual before calling shared().
 //
 
@@ -126,12 +125,11 @@ final class NixMonitor: NSObject, ObservableObject {
         distraction.logLevel = .warning
         #endif
         
-        // Set all three immediately after shared() so early events are not missed.
+        // Set both immediately after shared() so early events are not missed.
         // The SDK currently delivers callbacks on main; the delegate methods are
         // nonisolated and still hop to main, so they stay safe either way.
         distraction.connectionDelegate = self
         distraction.exceptionDelegate = self
-        distraction.btuuidDelegate = self
         
         // Attach WorkSessionDelegate for completed-session upload/logging.
         // Keep sessionUploadHook strongly referenced (delegate is weak).
@@ -408,27 +406,6 @@ extension NixMonitor: GPTExceptionDelegate {
     }
 }
 
-// MARK: - GPTBtuuidDelegate
-
-extension NixMonitor: GPTBtuuidDelegate {
-    /// Device identifier string from the SDK (not currently sent). `nonisolated`
-    /// + hop to main keeps it Swift 6 safe either way.
-    /// Do not log `newbtuuid` in Release.
-    nonisolated func nixBtuuidEvent(_ newbtuuid: String) {
-        DispatchQueue.main.async {
-            self.lastEvent = NixEvent(
-                type: .btuuid,
-                message: "Device UUID detected",
-                icon: "square.stack.3d.up.fill"
-            )
-            
-            #if DEBUG
-            logEvent("🆔 Device UUID: \(newbtuuid)")
-            #endif
-        }
-    }
-}
-
 // MARK: - NixEvent Model
 
 /// Host-app UI model for the last event banner. Not an SDK type.
@@ -443,7 +420,6 @@ struct NixEvent: Identifiable {
         case connection
         case exception
         case location
-        case btuuid
         case info
     }
     
@@ -455,8 +431,6 @@ struct NixEvent: Identifiable {
             return .orange
         case .location:
             return .blue
-        case .btuuid:
-            return .purple
         case .info:
             return .gray
         }

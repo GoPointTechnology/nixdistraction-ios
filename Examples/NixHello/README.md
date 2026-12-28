@@ -187,14 +187,13 @@ it by starting location updates from the wake. See `Sources/AppDelegate.swift`.
 - Delegates (callbacks may arrive off the main thread):
   - `GPTConnectionDelegate` — `nixConnectionEvent(_:)`
   - `GPTExceptionDelegate` — `nixExceptionEvent(_:occurredAt:)` (lock/unlock, connect, Bluetooth/location, with the time each event happened; `nixExceptionEvent(_:)` is still required and only called by SDKs without the dated callback)
-  - `GPTBtuuidDelegate` — `nixBtuuidEvent(_:)`
 - Debug-only host logs: coordinates and identifiers are gated with `#if DEBUG`
 
 ### In-SDK session metrics (`GPTNixDistraction.workSessions`)
 
 NixHello no longer ships a host-side session tracker. Use the SDK API:
 - `GPTNixDistraction.shared().workSessions` (`WorkSessionTracker`)
-- Touch `workSessions` early at launch (`AppDelegate` after `startMonitoring()`) for orphan recovery
+- Touch `workSessions` early at launch (in NixHello, `AppDelegate` calls NixHello's `NixMonitor.shared.startMonitoring()` helper, which accesses `GPTNixDistraction.shared().workSessions`; in your own app, touch `workSessions` right after `GPTNixDistraction.shared()`) for orphan recovery
 - `NixMonitor` attaches `SessionUploadHook` (`WorkSessionDelegate.workSessionDidEnd`) as a logging/upload example
 - Sessions start/end from dated `.nixConnected` / `.nixDisconnected`
 - Pickups and in-app vs. distraction time are computed inside the SDK (lifecycle observed automatically)
