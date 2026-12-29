@@ -138,8 +138,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         nix.connectionDelegate = self
         nix.exceptionDelegate = self
 
-        // Recommended: touch workSessions so kill-and-resume orphans are recovered.
-        _ = nix.workSessions
+        // Config + WorkSessionDelegate + stale lastSession flush (see workSessions).
+        attachWorkSessions()
 
         // On later launches (including background region wakes), finish setup
         // without prompting when Bluetooth + location were already granted.
@@ -420,7 +420,7 @@ Defaults: `countForegroundUseAsDistraction = false`, `persistInProgressSession =
 
 ### Attach at launch (orphan recovery)
 
-Touch `workSessions` early after `shared()` / `licenseKey` / delegates so a kill-and-resume orphan is recovered when the NIX is already connected:
+Call `attachWorkSessions()` early after `shared()` / `licenseKey` / connection and exception delegates. That first `workSessions` read recovers a kill-and-resume orphan when the NIX is already connected, applies configuration, and attaches your upload delegate:
 
 ```swift
 let nix = GPTNixDistraction.shared()
@@ -428,8 +428,8 @@ nix.licenseKey = Bundle.main.object(forInfoDictionaryKey: "NIXLicenseKey") as? S
 nix.connectionDelegate = self
 nix.exceptionDelegate = self
 
-// Recommended: sync once so an orphan is resumed or a session starts.
-_ = nix.workSessions
+// Config + WorkSessionDelegate + stale lastSession flush (defined below).
+attachWorkSessions()
 ```
 
 Reading `workSessions` after a kill + relaunch syncs once. Reading again later does not restart a session after a manual `endSession()`.
@@ -443,6 +443,7 @@ import GPTNixDistraction
 final class SessionUploader: WorkSessionDelegate {
     // workSessions.delegate is weak: retain this strongly for the life of the app.
     static let shared = SessionUploader()
+    private var deliveredSessionIDs = Set<UUID>()
 
     func workSessionDidStart(_ tracker: WorkSessionTracker) {
         // Optional: UI / analytics when on-site tracking begins.
@@ -453,6 +454,13 @@ final class SessionUploader: WorkSessionDelegate {
     }
 
     func workSessionDidEnd(_ summary: WorkSessionSummary) {
+        deliverIfNeeded(summary)
+    }
+
+    /// Dedupe by session id so a stale `lastSession` flush and a later
+    /// delegate callback for the same summary are not uploaded twice.
+    func deliverIfNeeded(_ summary: WorkSessionSummary) {
+        guard deliveredSessionIDs.insert(summary.id).inserted else { return }
         // Persist or upload: summary.id, startTime, endTime, duration,
         // pickups, inAppTime, distractionTime, longestDistractionStretch,
         // unknownTime, endReason (.beaconDisconnected, .recoveredAfterTermination, .manual).
@@ -470,15 +478,40 @@ func attachWorkSessions() {
         )
     )
     sessions.delegate = SessionUploader.shared
+
+    // Stale orphans (>12h) are closed during WorkSessionTracker init — before
+    // this delegate is set — so workSessionDidEnd never fires for them. The
+    // summary lives only in lastSession; forward it now (deduped by id).
+    if let pending = sessions.lastSession {
+        SessionUploader.shared.deliverIfNeeded(pending)
+    }
 }
 ```
 
-SwiftUI can observe the tracker directly:
+SwiftUI can observe the tracker directly. Refresh live times on a timer (or
+`TimelineView`): `liveDistractionTime` / `liveInAppTime` are computed getters
+and do not publish on their own, so a static `Text` freezes in the foreground:
 
 ```swift
-@ObservedObject var sessions = GPTNixDistraction.shared().workSessions
-// Text("Pickups: \(sessions.currentPickups)")
-// Text("Distraction: \(Int(sessions.liveDistractionTime)) s")
+import SwiftUI
+import GPTNixDistraction
+
+struct SessionMetricsView: View {
+    @ObservedObject private var sessions = GPTNixDistraction.shared().workSessions
+    @State private var now = Date()
+    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        // Touch `now` so each timer tick re-evaluates live* getters.
+        let _ = now
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Pickups: \(sessions.currentPickups)")
+            Text("In-app: \(Int(sessions.liveInAppTime)) s")
+            Text("Distraction: \(Int(sessions.liveDistractionTime)) s")
+        }
+        .onReceive(timer) { now = $0 }
+    }
+}
 ```
 
 ### Public surface (hosts)
@@ -543,7 +576,7 @@ If the app is terminated and a region entry occurs:
 1. iOS relaunches the app in the background
 2. You have a short window to re-initialize
 3. Call `GPTNixDistraction.shared()` early, set `licenseKey` and delegates again
-4. Touch `workSessions` so orphaned sessions recover
+4. Call `attachWorkSessions()` so orphaned sessions recover and your upload delegate is attached (flush `lastSession` if a stale orphan closed before the delegate existed)
 5. In manual mode, if permissions are already granted, call the request APIs to finish manager setup **without** prompting
 
 ### State restoration

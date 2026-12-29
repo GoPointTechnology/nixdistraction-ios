@@ -138,6 +138,12 @@ final class NixMonitor: NSObject, ObservableObject {
             WorkSessionConfiguration(countForegroundUseAsDistraction: false)
         )
         sessions.delegate = sessionUploadHook
+        // Stale orphans (>12h) close during WorkSessionTracker init — before the
+        // delegate is set — so workSessionDidEnd never fires for them. The
+        // summary lives only in lastSession; forward it now (deduped by id).
+        if let pending = sessions.lastSession {
+            sessionUploadHook.deliverIfNeeded(pending)
+        }
         
         updateLicenseStatus()
         
@@ -207,7 +213,18 @@ final class NixMonitor: NSObject, ObservableObject {
 /// uploads — identity (employee, shift) stays in the host app.
 @MainActor
 final class SessionUploadHook: WorkSessionDelegate {
+    /// Session ids already handed to the host upload/log path (dedupe stale flush).
+    private var deliveredSessionIDs = Set<UUID>()
+
     func workSessionDidEnd(_ summary: WorkSessionSummary) {
+        deliverIfNeeded(summary)
+    }
+
+    /// Forward a completed summary once (by id). Used for live `workSessionDidEnd`
+    /// and for flushing `lastSession` after attach when stale recovery closed a
+    /// session before this delegate existed.
+    func deliverIfNeeded(_ summary: WorkSessionSummary) {
+        guard deliveredSessionIDs.insert(summary.id).inserted else { return }
         // Host hook: persist or upload WorkSessionSummary to your backend.
         logEvent(
             "📤 workSessionDidEnd id=\(summary.id) duration=\(Int(summary.duration))s " +

@@ -93,8 +93,8 @@ class AppDelegate: NSObject, UIApplicationDelegate, GPTConnectionDelegate, GPTEx
         nix.connectionDelegate = self
         nix.exceptionDelegate = self
 
-        // Recommended: touch workSessions so kill-and-resume orphans are recovered.
-        _ = nix.workSessions
+        // Config + WorkSessionDelegate + stale lastSession flush (see step 5).
+        attachWorkSessions()
 
         // This runs on every launch, including background launches with no UI.
         // Restart the SDK only if permissions are already granted, which
@@ -153,8 +153,16 @@ import GPTNixDistraction
 final class SessionUploader: WorkSessionDelegate {
     // workSessions.delegate is weak: retain this strongly for the life of the app.
     static let shared = SessionUploader()
+    private var deliveredSessionIDs = Set<UUID>()
 
     func workSessionDidEnd(_ summary: WorkSessionSummary) {
+        deliverIfNeeded(summary)
+    }
+
+    /// Dedupe by session id so a stale `lastSession` flush and a later
+    /// delegate callback for the same summary are not uploaded twice.
+    func deliverIfNeeded(_ summary: WorkSessionSummary) {
+        guard deliveredSessionIDs.insert(summary.id).inserted else { return }
         // Persist or upload: summary.id, startTime, endTime, duration,
         // pickups, inAppTime, distractionTime, longestDistractionStretch,
         // unknownTime, endReason. The SDK never uploads.
@@ -168,17 +176,45 @@ func attachWorkSessions() {
         WorkSessionConfiguration(countForegroundUseAsDistraction: false) // default
     )
     sessions.delegate = SessionUploader.shared
-}
 
-// SwiftUI: observe the tracker directly
-// @ObservedObject var sessions = GPTNixDistraction.shared().workSessions
-// Text("Pickups: \(sessions.currentPickups)")
-// Text("Distraction: \(Int(sessions.liveDistractionTime)) s")
+    // Stale orphans (>12h) are closed during WorkSessionTracker init — before
+    // this delegate is set — so workSessionDidEnd never fires for them. The
+    // summary lives only in lastSession; forward it now (deduped by id).
+    if let pending = sessions.lastSession {
+        SessionUploader.shared.deliverIfNeeded(pending)
+    }
+}
+```
+
+SwiftUI: observe the tracker and refresh live times on a timer (the computed
+`liveDistractionTime` / `liveInAppTime` helpers do not publish on their own):
+
+```swift
+import SwiftUI
+import GPTNixDistraction
+
+struct SessionMetricsView: View {
+    @ObservedObject private var sessions = GPTNixDistraction.shared().workSessions
+    @State private var now = Date()
+    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        // Touch `now` so each timer tick re-evaluates live* getters.
+        let _ = now
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Pickups: \(sessions.currentPickups)")
+            Text("In-app: \(Int(sessions.liveInAppTime)) s")
+            Text("Distraction: \(Int(sessions.liveDistractionTime)) s")
+        }
+        .onReceive(timer) { now = $0 }
+    }
+}
 ```
 
 - `countForegroundUseAsDistraction = false` (default): unlocked time in your app is in-app time; unlocked time in the background is distraction. Set `true` to count both as distraction (`inAppTime` is still recorded).
 - `persistInProgressSession = true` (default): checkpoints the open session so process death does not lose it.
 - Reading `workSessions` after a kill + relaunch syncs once (orphan resumed or new session started). Reading again later does not restart a session after a manual `endSession()`.
+- After `attachWorkSessions()`, read `lastSession` once: stale (>12h) recovery runs in tracker init before your delegate exists, so that summary is only in `lastSession` until you forward it.
 - `workSessions` is a Swift-only `@MainActor` extension. Objective-C hosts keep using the raw delegates.
 
 ## 6. Request permissions
