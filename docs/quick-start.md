@@ -151,6 +151,9 @@ import GPTNixDistraction
 
 @MainActor
 final class SessionUploader: WorkSessionDelegate {
+    // workSessions.delegate is weak: retain this strongly for the life of the app.
+    static let shared = SessionUploader()
+
     func workSessionDidEnd(_ summary: WorkSessionSummary) {
         // Persist or upload: summary.id, startTime, endTime, duration,
         // pickups, inAppTime, distractionTime, longestDistractionStretch,
@@ -159,15 +162,12 @@ final class SessionUploader: WorkSessionDelegate {
 }
 
 @MainActor
-let uploader = SessionUploader()
-
-@MainActor
 func attachWorkSessions() {
     let sessions = GPTNixDistraction.shared().workSessions
     sessions.applyConfiguration(
         WorkSessionConfiguration(countForegroundUseAsDistraction: false) // default
     )
-    sessions.delegate = uploader   // keep a strong reference (delegate is weak)
+    sessions.delegate = SessionUploader.shared
 }
 
 // SwiftUI: observe the tracker directly

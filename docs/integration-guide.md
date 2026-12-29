@@ -441,6 +441,9 @@ import GPTNixDistraction
 
 @MainActor
 final class SessionUploader: WorkSessionDelegate {
+    // workSessions.delegate is weak: retain this strongly for the life of the app.
+    static let shared = SessionUploader()
+
     func workSessionDidStart(_ tracker: WorkSessionTracker) {
         // Optional: UI / analytics when on-site tracking begins.
     }
@@ -458,9 +461,6 @@ final class SessionUploader: WorkSessionDelegate {
 }
 
 @MainActor
-let uploader = SessionUploader()
-
-@MainActor
 func attachWorkSessions() {
     let sessions = GPTNixDistraction.shared().workSessions
     sessions.applyConfiguration(
@@ -469,7 +469,7 @@ func attachWorkSessions() {
             persistInProgressSession: true          // default
         )
     )
-    sessions.delegate = uploader   // keep a strong reference (delegate is weak)
+    sessions.delegate = SessionUploader.shared
 }
 ```
 
