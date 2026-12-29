@@ -164,7 +164,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
 extension AppDelegate: GPTConnectionDelegate {
     // Thread is not guaranteed — hop to main before UI / @MainActor state.
-    func nixConnectionEvent(_ connected: Bool) {
+    nonisolated func nixConnectionEvent(_ connected: Bool) {
         DispatchQueue.main.async {
             // Update host UI / session policy
             _ = connected
@@ -173,14 +173,14 @@ extension AppDelegate: GPTConnectionDelegate {
 }
 
 extension AppDelegate: GPTExceptionDelegate {
-    func nixExceptionEvent(_ exception: ExceptionType) {
+    nonisolated func nixExceptionEvent(_ exception: ExceptionType) {
         // Required protocol method. Prefer the dated overload below when available.
         _ = exception
     }
 
     // If implemented, the SDK calls this instead of nixExceptionEvent(_:) (never both).
     // Always delivered on the main queue. Use `date` for session start/end.
-    func nixExceptionEvent(_ exception: ExceptionType, occurredAt date: Date) {
+    nonisolated func nixExceptionEvent(_ exception: ExceptionType, occurredAt date: Date) {
         switch exception {
         case .nixConnected, .nixDisconnected,
              .screenLocked, .screenUnLocked,
@@ -457,6 +457,7 @@ final class SessionUploader: WorkSessionDelegate {
     }
 }
 
+@MainActor
 let uploader = SessionUploader()
 
 @MainActor
