@@ -5,12 +5,22 @@ The NixDistraction SDK (including compiled binaries, headers, documentation, and
 related materials) is proprietary software of Hamilton Performance Electronics, LLC,
 d/b/a Go Point Technology ("Go Point Technology"). No open-source license is granted.
 
-Use, integration, evaluation, or distribution of this SDK is permitted solely under
-a written agreement signed with Go Point Technology and within the scope of a valid
-license key issued by Go Point Technology. All rights not expressly granted in that
-agreement are reserved.
+Use, integration, evaluation, or distribution of the NixDistraction SDK is permitted
+solely under an applicable written or clickwrap evaluation or commercial agreement
+with Go Point Technology and within the scope of a valid license key issued by
+Go Point Technology. All rights not expressly granted in that agreement are reserved.
 
-Third-party open-source components included in the SDK remain subject to their
-respective licenses in LICENSES.md.
+Unless expressly permitted by applicable law or your agreement with Go Point Technology,
+you may not reverse engineer, decompile, disassemble, or attempt to derive source code
+from the SDK binaries, or remove or bypass license-key or proprietary notices. To the
+maximum extent permitted by law, all materials in this repository are provided "AS IS"
+without warranty of any kind, and Go Point Technology disclaims all implied warranties.
+
+Sample code: Example application source code in this repository (NixHello / sample/)
+may be copied and modified solely for evaluating or integrating the NixDistraction SDK
+in accordance with your agreement with Go Point Technology.
+
+Third-party open-source components included in or used by the SDK remain subject to
+their respective licenses in LICENSES.md.
 
 Licensing inquiries: sales@gopointtech.com

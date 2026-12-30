@@ -4,7 +4,6 @@ This document lists all third-party software components included in the GPTNixDi
 
 ## RZBluetooth
 
-**Location**: Vendored in `Sources/_RZBluetooth/`  
 **Version**: 2.0.0  
 **License**: MIT  
 **Copyright**: Copyright 2014 Raizlabs and other contributors  
@@ -36,7 +35,6 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## GPTMotionDetector
 
-**Location**: Included in `Sources/GPTNixDistraction/`  
 **License**: MIT  
 **Copyright**: Copyright (c) 2014 SocialObjects Software (arturdev)  
 
@@ -66,7 +64,6 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## GPTLocationManager
 
-**Location**: Included in `Sources/GPTNixDistraction/`  
 **License**: MIT  
 **Copyright**: Copyright (c) 2013 Artur Mkrtchyan  
 
