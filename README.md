@@ -1,6 +1,6 @@
 # NixDistraction iOS SDK
 
-GPTNixDistraction **0.7.3** is the NixDistraction iOS SDK. It detects phone distraction around a NIX beacon inside your own iOS app. Requires iOS 16 or later. Usable from Swift and Objective-C.
+GPTNixDistraction **0.7.4** is the NixDistraction iOS SDK. It detects phone distraction around a NIX beacon inside your own iOS app. Requires iOS 16 or later. Usable from Swift and Objective-C.
 
 ## Install
 
@@ -10,12 +10,12 @@ In Xcode: **File → Add Package Dependencies…**, enter:
 https://github.com/GoPointTechnology/nixdistraction-ios
 ```
 
-Dependency rule: for reproducible evaluation builds, choose **Exact Version** `0.7.3`. **Up to Next Major Version**, starting at `0.7.3`, is optional after evaluation if you prefer automatic minor updates. Add the **GPTNixDistraction** library to your app target.
+Dependency rule: for reproducible evaluation builds, choose **Exact Version** `0.7.4`. **Up to Next Major Version**, starting at `0.7.4`, is optional after evaluation if you prefer automatic minor updates. Add the **GPTNixDistraction** library to your app target.
 
 In a `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/GoPointTechnology/nixdistraction-ios", from: "0.7.3")
+.package(url: "https://github.com/GoPointTechnology/nixdistraction-ios", from: "0.7.4")
 ```
 
 ## Minimal Swift setup

@@ -275,7 +275,7 @@ case .expired, .invalid, .missing:
 ### License Status Types
 
 - **Valid**: Within validity period — detection works
-- **Grace**: Expired but within 7-day grace — detection continues; the SDK logs a warning when detection is checked (and an Info-level status line when `licenseKey` is set). The SDK does not display UI automatically, so inspect `licenseInfo.status == .grace` and `expiryDate` if you want to warn users or ops
+- **Grace**: Expired but within 7-day grace — detection continues; the SDK logs a warning when detection is checked (and a Warning-level status line when `licenseKey` is set). The SDK does not display UI automatically, so inspect `licenseInfo.status == .grace` and `expiryDate` if you want to warn users or ops
 - **Expired**: Beyond grace — detection disabled
 - **Invalid**: Signature / format / bundle ID — detection disabled
 - **Missing**: No key — detection disabled

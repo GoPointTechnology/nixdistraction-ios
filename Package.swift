@@ -15,8 +15,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "GPTNixDistraction",
-            url: "https://github.com/GoPointTechnology/nixdistraction-ios/releases/download/0.7.3/GPTNixDistraction-0.7.3.xcframework.zip",
-            checksum: "9ee4c729e6f3715c362a8bddab7a06343045bdea22cd13cdee6367adbb61dff4"
+            url: "https://github.com/GoPointTechnology/nixdistraction-ios/releases/download/0.7.4/GPTNixDistraction-0.7.4.xcframework.zip",
+            checksum: "bc9e4a9a9103b411f6a0172c5acb7079dfaa57512770c57770977d22a2e94df2"
         ),
     ]
 )
