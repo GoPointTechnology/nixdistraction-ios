@@ -49,6 +49,7 @@ final class NixMonitor: NSObject, ObservableObject {
     @Published var lastEvent: NixEvent?
     
     /// Derived from isLicenseValid / licenseInfo (see updateLicenseStatus())
+    @Published var licenseInfo: LicenseInfo?
     @Published var licenseStatus: String = "Unknown"
     @Published var licenseStatusDetail: String = ""
     @Published var isLicenseValid: Bool = false
@@ -184,24 +185,33 @@ final class NixMonitor: NSObject, ObservableObject {
     
     // MARK: - License Status
     
-    private func updateLicenseStatus() {
+    private var lastLoggedLicenseSummary: String?
+    
+    func updateLicenseStatus() {
         guard let distraction = self.distraction else {
+            licenseInfo = nil
             isLicenseValid = false
             licenseStatus = "Not Started"
             licenseStatusDetail = "SDK not initialized"
             return
         }
         
+        let info = distraction.licenseInfo
+        licenseInfo = info
         isLicenseValid = distraction.isLicenseValid
         
         let display = NixLicenseFailureDisplay.make(
-            licenseInfo: distraction.licenseInfo,
+            licenseInfo: info,
             isValid: isLicenseValid
         )
         licenseStatus = display.title
         licenseStatusDetail = display.detail
         
-        logEvent("📄 License status: \(licenseStatus)")
+        let summary = "\(info.status.rawValue)|\(licenseStatus)|\(licenseStatusDetail)"
+        if summary != lastLoggedLicenseSummary {
+            lastLoggedLicenseSummary = summary
+            logEvent("📄 License status: \(licenseStatus) — \(licenseStatusDetail)")
+        }
     }
 }
 
@@ -245,33 +255,56 @@ enum NixLicenseFailureDisplay {
         let detail: String
     }
     
+    static let gracePeriodSeconds: TimeInterval = 7 * 24 * 60 * 60
+    
     static func make(licenseInfo: LicenseInfo, isValid: Bool) -> Copy {
-        if isValid {
-            if licenseInfo.status == .grace {
-                return Copy(title: "Valid", detail: "Grace period — detection enabled")
-            }
+        return make(
+            status: licenseInfo.status,
+            expiryDate: licenseInfo.expiryDate,
+            invalidReason: licenseInfo.invalidReason
+        )
+    }
+    
+    static func make(
+        status: LicenseStatus,
+        expiryDate: Date?,
+        invalidReason: String?,
+        timeZone: TimeZone = .current,
+        locale: Locale = .current
+    ) -> Copy {
+        switch status {
+        case .valid:
             return Copy(title: "Valid", detail: "Detection enabled")
-        }
-        
-        switch licenseInfo.status {
-        case .expired:
-            if let expiry = licenseInfo.expiryDate {
-                return Copy(
-                    title: "Expired",
-                    detail: "This license expired on \(expiryFormatter.string(from: expiry))"
-                )
+        case .grace:
+            let title: String
+            if let expiry = expiryDate {
+                let graceEnd = expiry.addingTimeInterval(gracePeriodSeconds)
+                let formatter = DateFormatter()
+                formatter.dateFormat = "MMM d, h:mm a zzz"
+                formatter.timeZone = timeZone
+                formatter.locale = locale
+                title = "Licensed (grace period, ends \(formatter.string(from: graceEnd)))"
+            } else {
+                title = "Licensed (grace period)"
             }
             return Copy(
+                title: title,
+                detail: "Detection continues until then. Renew and install a new license key before the grace period ends."
+            )
+        case .expired:
+            return Copy(
                 title: "Expired",
-                detail: licenseInfo.invalidReason ?? "This license has expired"
+                detail: "License expired — detection disabled. Renew your license and rebuild the app."
             )
         case .missing:
             return Copy(
                 title: "Missing",
-                detail: licenseInfo.invalidReason ?? "No license key provided"
+                detail: invalidReason ?? "No license key provided"
             )
-        default:
-            return mapInvalidReason(licenseInfo.invalidReason)
+        case .invalid:
+            return mapInvalidReason(invalidReason)
+        @unknown default:
+            return mapInvalidReason(invalidReason)
         }
     }
     

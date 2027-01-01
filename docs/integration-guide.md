@@ -247,26 +247,35 @@ Set early (right after `shared()`). You can update the property later.
 
 ### Checking License Status
 
+Use `isLicenseValid` to decide whether detection can run, and inspect `licenseInfo.status` to decide what to show in your UI (for example, surfacing a renewal banner during `.grace`):
+
 ```swift
+// Gate detection on isLicenseValid (true for .valid and .grace)
 if distraction.isLicenseValid {
     print("Detection enabled")
 } else {
     print("Detection disabled")
 }
 
+// Branch on licenseInfo.status for user/ops messaging
 let info = distraction.licenseInfo
-print("Status: \(info.status)")  // valid, grace, expired, invalid, missing
-print("Tier: \(info.tier)")      // evaluation, production
-print("Expires: \(String(describing: info.expiryDate))")
-if let reason = info.invalidReason {
-    print("Reason: \(reason)")
+switch info.status {
+case .valid:
+    print("Licensed (tier: \(info.tier))")
+case .grace:
+    let graceEnd = info.expiryDate?.addingTimeInterval(7 * 24 * 60 * 60)
+    print("Licensed (grace period, ends \(String(describing: graceEnd)))")
+case .expired, .invalid, .missing:
+    print("License inactive: \(info.invalidReason ?? "check licenseKey")")
+@unknown default:
+    break
 }
 ```
 
 ### License Status Types
 
 - **Valid**: Within validity period — detection works
-- **Grace**: Expired but within 7-day grace — detection works with warning
+- **Grace**: Expired but within 7-day grace — detection continues; the SDK logs a warning when detection is checked (and an Info-level status line when `licenseKey` is set). The SDK does not display UI automatically, so inspect `licenseInfo.status == .grace` and `expiryDate` if you want to warn users or ops
 - **Expired**: Beyond grace — detection disabled
 - **Invalid**: Signature / format / bundle ID — detection disabled
 - **Missing**: No key — detection disabled

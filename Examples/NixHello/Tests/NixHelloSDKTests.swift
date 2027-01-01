@@ -12,6 +12,7 @@
 
 import XCTest
 import GPTNixDistraction
+@testable import NixHello
 
 final class NixHelloSDKTests: XCTestCase {
     
@@ -138,5 +139,61 @@ final class NixHelloSDKTests: XCTestCase {
         XCTAssertEqual(summary.schemaVersion, WorkSessionSummary.currentSchemaVersion)
         XCTAssertEqual(WorkSessionEndReason.recoveredAfterTermination.rawValue, "recovered_after_termination")
         XCTAssertEqual(WorkSessionEndReason.manual.rawValue, "manual")
+    }
+
+    // MARK: - NixHello License Display Mapping
+    
+    func testLicenseDisplayValid() {
+        let copy = NixLicenseFailureDisplay.make(
+            status: .valid,
+            expiryDate: Date(timeIntervalSince1970: 1_800_000_000),
+            invalidReason: nil
+        )
+        XCTAssertEqual(copy.title, "Valid")
+        XCTAssertEqual(copy.detail, "Detection enabled")
+    }
+    
+    func testLicenseDisplayGraceWithExpiryDate() {
+        // Sun Dec 27, 2026 10:08:24 AM EST -> grace ends Sun Jan 3, 2027 10:08:24 AM EST
+        let expiry = Date(timeIntervalSince1970: 1_798_384_104)
+        let eastern = TimeZone(identifier: "America/New_York")!
+        let copy = NixLicenseFailureDisplay.make(
+            status: .grace,
+            expiryDate: expiry,
+            invalidReason: nil,
+            timeZone: eastern,
+            locale: Locale(identifier: "en_US_POSIX")
+        )
+        XCTAssertEqual(copy.title, "Licensed (grace period, ends Jan 3, 10:08 AM EST)")
+        XCTAssertEqual(
+            copy.detail,
+            "Detection continues until then. Renew and install a new license key before the grace period ends."
+        )
+    }
+    
+    func testLicenseDisplayGraceWithoutExpiryDate() {
+        let copy = NixLicenseFailureDisplay.make(
+            status: .grace,
+            expiryDate: nil,
+            invalidReason: nil
+        )
+        XCTAssertEqual(copy.title, "Licensed (grace period)")
+        XCTAssertEqual(
+            copy.detail,
+            "Detection continues until then. Renew and install a new license key before the grace period ends."
+        )
+    }
+    
+    func testLicenseDisplayExpired() {
+        let copy = NixLicenseFailureDisplay.make(
+            status: .expired,
+            expiryDate: Date(timeIntervalSince1970: 1_798_384_104),
+            invalidReason: "License expired"
+        )
+        XCTAssertEqual(copy.title, "Expired")
+        XCTAssertEqual(
+            copy.detail,
+            "License expired — detection disabled. Renew your license and rebuild the app."
+        )
     }
 }

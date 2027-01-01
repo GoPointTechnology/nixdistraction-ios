@@ -87,7 +87,13 @@ class AppDelegate: NSObject, UIApplicationDelegate, GPTConnectionDelegate, GPTEx
         nix.logLevel = .info  // Set before licenseKey so the license result is logged.
         // Load from Info.plist ← gitignored Secrets.xcconfig (NIX_LICENSE_KEY). Never commit a real key.
         nix.licenseKey = Bundle.main.object(forInfoDictionaryKey: "NIXLicenseKey") as? String
-        log.info("NIX license valid: \(nix.isLicenseValid, privacy: .public)")
+        // Use isLicenseValid to decide whether detection can run, and licenseInfo.status for UI.
+        let license = nix.licenseInfo
+        if license.status == .grace {
+            log.warning("NIX license in 7-day grace period; renew before expiry + 7 days")
+        } else {
+            log.info("NIX license valid: \(nix.isLicenseValid, privacy: .public) (status: \(license.status.rawValue))")
+        }
 
         // Delegates are weak. The AppDelegate lives as long as the app does.
         nix.connectionDelegate = self

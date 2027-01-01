@@ -37,7 +37,7 @@ Once you receive your license token, load it from a **gitignored** xcconfig — 
    NIX_LICENSE_KEY = nixlic_v1.eyJiaWQiOlsiY29t...
    ```
 
-3. **Build and run** — `Config.xcconfig` optionally includes `Secrets.xcconfig`, which expands `$(NIX_LICENSE_KEY)` into Info.plist `NIXLicenseKey`. `NixMonitor` reads that key at launch. When the key is accepted, the connection header shows a green "Licensed" badge (this example hides the License Status section while `isLicenseValid` is true).
+3. **Build and run** — `Config.xcconfig` optionally includes `Secrets.xcconfig`, which expands `$(NIX_LICENSE_KEY)` into Info.plist `NIXLicenseKey`. `NixMonitor` reads that key at launch. When the key is valid, the connection header shows a green "Licensed" badge and hides the License Status section. During the 7-day grace period, the header shows an amber "Grace period" badge and the License Status section appears with the grace end time.
 
 `Secrets.xcconfig` is listed in `.gitignore` so real tokens stay out of git.
 
@@ -47,7 +47,8 @@ After setting your license key:
 
 1. **Build and run NixHello** in Xcode
 2. **Check the license UI**:
-   - ✅ **Valid**: a green "Licensed" badge in the connection header. This example hides the License Status section while `isLicenseValid` is true. The mapped title/detail (used when the section is shown, or if you display them yourself) are "Valid" / "Detection enabled" (grace: "Grace period — detection enabled")
+   - ✅ **Valid**: a green "Licensed" badge in the connection header (License Status section hidden).
+- ⚠️ **Grace period**: an amber "Grace period" badge in the connection header, plus the License Status section showing `Licensed (grace period, ends <date/time>)` and a reminder to renew before grace ends.
    - ⚠️ **Not valid**: the License Status section appears with an orange exclamation and the SDK's `invalidReason` in readable words (for example Expired, Missing, Bundle ID mismatch, Bad signature, Unknown key ID, or Malformed)
 3. **Check the Xcode console** for SDK license messages (`checkLicenseStatus` is Info-level, so it appears when `logLevel` is `.info` or higher — already true for this example's Debug setting of `.verbose`; in a Release build this example uses `.warning`, so these Info-level messages are not printed):
    - Valid: `✅ License valid (production)` or `✅ License valid (evaluation)`

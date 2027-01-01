@@ -16,6 +16,7 @@ import GPTNixDistraction
 struct ContentView: View {
     @EnvironmentObject var monitor: NixMonitor
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var scenePhase
     
     @Binding var splashFinished: Bool
     
@@ -51,6 +52,18 @@ struct ContentView: View {
                 }
             }
         }
+        .onChange(of: scenePhase) { newPhase in
+            if newPhase == .active {
+                monitor.updateLicenseStatus()
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 60_000_000_000)
+                if Task.isCancelled { break }
+                monitor.updateLicenseStatus()
+            }
+        }
     }
     
     // MARK: - Status Card
@@ -63,8 +76,8 @@ struct ContentView: View {
                 .padding(.vertical, 10)
             
             VStack(spacing: 8) {
-                // Hide the license failure section when isLicenseValid is true
-                if !monitor.isLicenseValid {
+                // Show the license status section when invalid or in grace period
+                if !monitor.isLicenseValid || monitor.licenseInfo?.status == .grace {
                     licenseStatusSection
                 }
                 
@@ -111,7 +124,9 @@ struct ContentView: View {
             
             Spacer()
             
-            if monitor.isLicenseValid {
+            if monitor.licenseInfo?.status == .grace {
+                graceBadge
+            } else if monitor.isLicenseValid {
                 licenseBadge
             }
             
@@ -145,6 +160,28 @@ struct ContentView: View {
         )
     }
     
+    private var graceBadge: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "exclamationmark.shield.fill")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(.orange)
+            
+            Text("Grace period")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(.primary)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(
+            Capsule()
+                .fill(Color.orange.opacity(0.15))
+        )
+        .overlay(
+            Capsule()
+                .strokeBorder(Color.orange.opacity(0.35), lineWidth: 1)
+        )
+    }
+    
     // MARK: - License Status Section
     
     private var licenseStatusSection: some View {
@@ -164,9 +201,10 @@ struct ContentView: View {
                 
                 Spacer()
                 
-                Image(systemName: monitor.isLicenseValid ? "checkmark.shield.fill" : "exclamationmark.shield.fill")
+                let isHealthy = monitor.licenseInfo?.status == .valid
+                Image(systemName: isHealthy ? "checkmark.shield.fill" : "exclamationmark.shield.fill")
                     .font(.system(size: 24, weight: .regular))
-                    .foregroundColor(monitor.isLicenseValid ? .green : .orange)
+                    .foregroundColor(isHealthy ? .green : .orange)
             }
             .padding(16)
             .background(
